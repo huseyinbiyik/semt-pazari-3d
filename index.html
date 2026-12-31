@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Semt Pazarı 3D — Birinci Şahıs Hafıza Oyunu</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='52'%3E%F0%9F%A7%BA%3C/text%3E%3C/svg%3E" />
+  <script type="module" crossorigin src="./assets/index-Cw_DadIj.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cz9IDDvv.css">
+</head>
+<body>
+  <!-- Full-Viewport Three.js WebGL Canvas -->
+  <canvas id="webgl"></canvas>
+
+  <!-- Center Crosshair & Aim Prompt (Active FPS) -->
+  <div id="crosshairWrap" class="hidden">
+    <div id="crosshair"></div>
+    <div id="aimPrompt" class="hidden"></div>
+  </div>
+
+  <!-- Floating 3D-style Feedback Toasts -->
+  <div id="toastStack"></div>
+
+  <!-- Speed Lines Overlay -->
+  <div id="speedVignette"></div>
+
+  <!-- START / BRIEFING OVERLAY (over live 3D bazaar backdrop!) -->
+  <div id="startScreen" class="overlay-screen">
+    <div class="start-card">
+      <div class="awning-strip"></div>
+      <div class="start-body">
+        <div class="start-header">
+          <div>
+            <div class="eyebrow">🎮 Gerçek 3D WebGL (Three.js) · Birinci Şahıs</div>
+            <h1>Semt Pazarı 3D</h1>
+            <p class="lead">
+              Güneşli Türk semt pazarında <strong>kendi gözünden</strong> ilerle. Kalabalıkta durmak yok:
+              sol elinde <strong>pazar listen</strong>, sağ elinde <strong>hasır sepetin</strong>.
+              1. turda en iyi fiyat/performans (F/P) tezgahını hafızana at, 2. turda kap!
+            </p>
+          </div>
+          <div class="header-right">
+            <button id="btnStartMute" class="chip-btn" type="button" aria-label="Sesi aç/kapat">
+              <span class="mute-icon">🔊</span> <span class="mute-label">Ses Açık</span>
+            </button>
+            <div id="overallStats" class="muted-note"></div>
+          </div>
+        </div>
+
+        <div class="rules-grid">
+          <div class="rule-box">
+            <span class="rule-num amber">1</span>
+            <div>
+              <div class="rule-title">Etrafa Bak & Keşfet</div>
+              <p><strong>Fare</strong>, <kbd>A</kbd>-<kbd>D</kbd> veya <strong>kaydırarak</strong> sağ/sol tezgahlara bak. <kbd>W</kbd>/<kbd>Shift</kbd> ile hızlan (durma yok!).</p>
+            </div>
+          </div>
+          <div class="rule-box">
+            <span class="rule-num emerald">2</span>
+            <div>
+              <div class="rule-title">2. Turda Kap!</div>
+              <p>Tezgaha <strong>tıkla</strong>, nişangahla <kbd>E</kbd> veya <kbd>Space</kbd> bas. Gerçek 3D meyve sepetine uçsun!</p>
+            </div>
+          </div>
+          <div class="rule-box">
+            <span class="rule-num sky">3</span>
+            <div>
+              <div class="rule-title">F/P Formülü</div>
+              <p><strong>(Yıldız × 20) ÷ Fiyat</strong>. Kazık ve sinekli çürük tuzaklardan kaç, sağ/sol & tente rengini unutma!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="level-section">
+          <div class="section-row">
+            <span class="section-label">PAZAR SEÇ</span>
+            <span class="muted-note">İstediğin zorlukla başlayabilirsin</span>
+          </div>
+          <div id="levelCards" class="level-grid"></div>
+        </div>
+
+        <div id="assetLoadingBox" class="loading-box">
+          <div class="loading-top">
+            <span id="assetLoadingText">3D Pazar Modelleri Yükleniyor... %0</span>
+            <span class="loading-badge">CC0 PBR</span>
+          </div>
+          <div class="loading-track">
+            <div id="assetLoadingFill" class="loading-fill"></div>
+          </div>
+        </div>
+
+        <div class="start-footer">
+          <div id="selectedLevelSummary" class="muted-note"></div>
+          <button id="btnPlay" class="cta-primary" type="button" disabled>
+            <span>⏳</span> Modeller Yükleniyor...
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE FPS HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-pill hud-left">
+        <strong id="hudBazaarName">Salı Pazarı</strong>
+        <span id="hudLapBadge" class="lap-badge lap-1">1. TUR: KEŞİF</span>
+      </div>
+
+      <!-- Compact Corridor Minimap -->
+      <div class="hud-minimap" aria-label="Pazar haritası">
+        <span>Giriş</span>
+        <div id="minimapTrack" class="minimap-track">
+          <div id="minimapFill" class="minimap-fill"></div>
+          <div id="minimapTicks"></div>
+          <div id="minimapPlayer" class="minimap-player">
+            <div id="minimapWedge" class="minimap-wedge"></div>
+          </div>
+        </div>
+        <span>Çıkış</span>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill spent-pill">
+          <span id="hudSpent">0 ₺</span>
+        </div>
+        <button id="btnPointerLock" class="icon-btn desktop-only" type="button" title="FPS Fare Kilidi (F)">🎯</button>
+        <button id="btnRestart" class="icon-btn" type="button" title="Yeniden Başlat">↻</button>
+        <button id="btnGameMute" class="icon-btn" type="button" title="Ses"><span class="mute-icon">🔊</span></button>
+        <button id="btnMenu" class="chip-btn compact" type="button">Menü</button>
+      </div>
+    </div>
+
+    <!-- Bottom Compact Control Strip -->
+    <div class="hud-bottom">
+      <div id="reachInfo" class="reach-strip">1. Tur: Fare veya A/D ile sağ-sol tezgahlara bak, F/P oranını aklında tut!</div>
+      <div class="controls-row">
+        <button id="btnLookLeft" class="ctrl-btn" type="button">◀ Sol <kbd class="desktop-only">A</kbd></button>
+        <button id="btnLookRight" class="ctrl-btn" type="button">Sağ ▶ <kbd class="desktop-only">D</kbd></button>
+        <button id="btnSpeedBoost" class="ctrl-btn" type="button">Hızlan ⏩ <kbd class="desktop-only">W</kbd></button>
+        <button id="btnBuy" class="ctrl-btn buy-btn" type="button" disabled>1. Tur (İzle) <kbd class="desktop-only">Space</kbd></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAP 1 -> LAP 2 TRANSITION OVERLAY -->
+  <div id="lapOverlay" class="overlay-screen hidden">
+    <div class="modal-card">
+      <div class="awning-strip emerald"></div>
+      <div class="modal-body">
+        <div class="modal-icon">🔄</div>
+        <h2>1. Tur Bitti!</h2>
+        <p id="lapOverlaySub" class="modal-sub"></p>
+        <div id="lapOverlayItems" class="item-chips"></div>
+        <div id="lapOverlayWarning" class="warn-box hidden"></div>
+        <button id="btnStartLap2" class="cta-primary full" type="button">
+          2. Tura Başla — Alışverişe Geç!
+        </button>
+        <p class="muted-note">Kısayol: <kbd>Space</kbd> veya <kbd>Enter</kbd></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECEIPT / REPORT CARD OVERLAY -->
+  <div id="resultScreen" class="overlay-screen hidden">
+    <div class="receipt-wrap">
+      <div class="receipt-edge-top"></div>
+      <div class="receipt-card">
+        <div class="receipt-header">
+          <div class="receipt-eyebrow">Pazar Karnesi & Alışveriş Fişi</div>
+          <h2 id="resBazaarName">Salı Pazarı</h2>
+          <div id="resStars" class="res-stars">⭐⭐⭐</div>
+          <div class="res-score-row">
+            <span id="resScore" class="res-score">100</span>
+            <span class="res-outof">/ 100 Puan</span>
+          </div>
+          <div id="resRank" class="res-rank">Efsane Pazar Kurdu</div>
+        </div>
+
+        <div class="res-summary-grid">
+          <div class="res-stat">
+            <div class="res-stat-label">Alınan Ürün</div>
+            <div id="resCount" class="res-stat-val">3 / 3</div>
+          </div>
+          <div class="res-stat">
+            <div class="res-stat-label">Harcanan Tutar</div>
+            <div id="resSpent" class="res-stat-val">0 ₺</div>
+          </div>
+          <div class="res-stat wide-stat">
+            <div class="res-stat-label">İdeal F/P Toplamı</div>
+            <div id="resOptimal" class="res-stat-val emerald">0 ₺</div>
+          </div>
+        </div>
+
+        <div class="res-table-section">
+          <div class="section-label">KALEM KALEM KARŞILAŞTIRMA</div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ürün</th>
+                  <th>Senin Seçimin</th>
+                  <th>En İyi F/P Tezgahı</th>
+                  <th class="right">Sonuç</th>
+                </tr>
+              </thead>
+              <tbody id="resTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="res-actions">
+          <button id="btnNextLevel" class="cta-primary" type="button">Sonraki Pazar →</button>
+          <button id="btnRetryLevel" class="secondary-btn" type="button">Aynı Pazarı Tekrarla</button>
+          <button id="btnResultMenu" class="secondary-btn" type="button">Ana Menü</button>
+        </div>
+        <p class="muted-note center">* F/P Puanı = (Yıldız × 20) ÷ Fiyat — ne kadar yüksekse o kadar kârlı alışveriş!</p>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
